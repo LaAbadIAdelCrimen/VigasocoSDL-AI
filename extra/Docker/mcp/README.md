@@ -72,17 +72,20 @@ Después reinicia Claude Desktop.
 ## Conectar con otro cliente MCP
 
 Cualquier cliente que lance servidores por stdio sirve; dale la orden
-`podman run -i --rm -v abadia-partidas:/partidas abadia-mcp`. Con FastMCP:
+`podman run -i --rm -v abadia-partidas:/partidas abadia-mcp`. En Python:
 
 ```python
 import asyncio
-from fastmcp import Client
-from fastmcp.client.transports import StdioTransport
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 
 async def main():
-    orden = ["run", "-i", "--rm", "-v", "abadia-partidas:/partidas", "abadia-mcp"]
-    async with Client(StdioTransport("podman", orden)) as c:
-        print(await c.call_tool("pulsar", {"tecla": "arriba", "veces": 10}))
+    orden = StdioServerParameters(command="podman", args=[
+        "run", "-i", "--rm", "-v", "abadia-partidas:/partidas", "abadia-mcp"])
+    async with stdio_client(orden) as (lee, escribe), ClientSession(lee, escribe) as c:
+        await c.initialize()
+        r = await c.call_tool("pulsar", {"tecla": "arriba", "veces": 10})
+        print(r.content[0].text)
 
 asyncio.run(main())
 ```
@@ -206,6 +209,9 @@ cliente MCP  <-stdio->  abadIA-MCP.py  <-ctypes->  libAbadIA.so (juego en C++)
 
 ## Problemas conocidos
 
+- Si escribes tu propio cliente con `fastmcp.Client` 2.5.1, puede dar
+  «Failed to initialize server session»: abandona si el servidor tarda más de 1 segundo en
+  arrancar. `prueba_mcp.py` usa el cliente del paquete `mcp`, que no tiene ese límite.
 - `pip install fastmcp==2.5.1` sin más falla al importarse, porque instala una versión
   posterior de pydantic que no es compatible. Usa siempre `requirements.txt`.
 - La partida vive en la memoria del servidor. Si se reinicia sin guardar, se pierde.

@@ -11,65 +11,86 @@ import json
 import os
 import sys
 
-from fastmcp import Client
-from fastmcp.client.transports import StdioTransport
+# El cliente de fastmcp 2.5.1 abandona si el servidor tarda más de 1 segundo en
+# arrancar, y un contenedor suele tardar más. El de mcp no tiene ese límite.
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 
 HERRAMIENTAS = {"seguir_npc_completo", "ejecutar_comando_alto_nivel", "step",
                 "ver_pantalla", "pulsar", "guardar_partida", "cargar_partida"}
 
 
+class Fallo(Exception):
+    pass
+
+
 async def main(orden, solo_cargar):
-    transporte = StdioTransport(orden[0], orden[1:], env=dict(os.environ))
-    async with Client(transporte) as c:
-        async def llama(nombre, **args):
-            return json.loads((await c.call_tool(nombre, args))[0].text)
+    servidor = StdioServerParameters(command=orden[0], args=orden[1:], env=dict(os.environ))
+    async with stdio_client(servidor) as (lee, escribe), ClientSession(lee, escribe) as c:
+        try:
+            await asyncio.wait_for(c.initialize(), 60)
+            await pruebas(c, solo_cargar)
+            return 0
+        except (Fallo, asyncio.TimeoutError) as e:
+            print("PRUEBA FALLIDA:", str(e) or "el servidor no responde", flush=True)
+            return 1
 
-        def comprueba(que, bien, detalle=""):
-            print("OK   " if bien else "FALLO", que, detalle, flush=True)
-            if not bien:
-                sys.exit(1)
 
-        async def imagen():
-            r = (await c.call_tool("ver_pantalla", {}))[0]
-            return base64.b64decode(r.data)
+async def pruebas(c, solo_cargar):
+    async def contenido(nombre, args):
+        r = await c.call_tool(nombre, args)
+        if r.isError:
+            raise Fallo(f"{nombre}: {r.content[0].text}")
+        return r.content[0]
 
-        if solo_cargar:
-            r = await llama("cargar_partida", nombre=solo_cargar)
-            comprueba("la partida guardada sigue disponible", r == {"cargada": solo_cargar}, r)
-            estado = await llama("step", controles=[0] * 70)
-            comprueba("y está en la pantalla 22", estado["numPantalla"] == 22)
-            return
+    async def llama(nombre, /, **args):
+        return json.loads((await contenido(nombre, args)).text)
 
-        nombres = {t.name for t in await c.list_tools()}
-        comprueba("lista de herramientas", nombres == HERRAMIENTAS, sorted(nombres))
+    def comprueba(que, bien, detalle=""):
+        print("OK   " if bien else "FALLO", que, detalle, flush=True)
+        if not bien:
+            raise Fallo(que)
+
+    async def imagen():
+        return base64.b64decode((await contenido("ver_pantalla", {})).data)
+
+    if solo_cargar:
+        r = await llama("cargar_partida", nombre=solo_cargar)
+        comprueba("la partida guardada sigue disponible", r == {"cargada": solo_cargar}, r)
         estado = await llama("step", controles=[0] * 70)
-        comprueba("step", estado["numPantalla"] == 23, f"pantalla {estado['numPantalla']}")
-        png = await imagen()
-        with open("pantalla.png", "wb") as f:
-            f.write(png)
-        comprueba("ver_pantalla", png.startswith(b"\x89PNG"), f"{len(png)} bytes")
-        comprueba("ver_pantalla no avanza el juego", png == await imagen())
+        comprueba("y está en la pantalla 22", estado["numPantalla"] == 22)
+        return
 
-        r = await llama("pulsar", tecla="izquierda", veces=1)
-        comprueba("pulsar izquierda", r["pasos"] == 1, r)
-        r = await llama("pulsar", tecla="arriba", veces=40)
-        comprueba("pulsar arriba sale de la primera pantalla",
-                  r["pasos"] == 18 and r["motivo"] == "cambio_pantalla", r)
-        guardado = await llama("step", controles=[0] * 70)
-        comprueba("ahora es la pantalla 22", guardado["numPantalla"] == 22)
+    nombres = {t.name for t in (await c.list_tools()).tools}
+    comprueba("lista de herramientas", nombres == HERRAMIENTAS, sorted(nombres))
+    estado = await llama("step", controles=[0] * 70)
+    comprueba("step", estado["numPantalla"] == 23, f"pantalla {estado['numPantalla']}")
+    png = await imagen()
+    with open("pantalla.png", "wb") as f:
+        f.write(png)
+    comprueba("ver_pantalla", png.startswith(b"\x89PNG"), f"{len(png)} bytes")
+    comprueba("ver_pantalla no avanza el juego", png == await imagen())
 
-        sitio = lambda e: [(p["nombre"], p["posX"], p["posY"]) for p in e["Personajes"] if p["id"] == 0]
-        await llama("guardar_partida", nombre="prueba-mcp")
-        referencia = await llama("step", controles=[0] * 70)
-        for _ in range(3):
-            r = await llama("pulsar", tecla="arriba", veces=10)
-        lejos = await llama("step", controles=[0] * 70)
-        comprueba("Guillermo se ha movido", sitio(lejos) != sitio(referencia), f"{sitio(referencia)} -> {sitio(lejos)}")
-        await llama("cargar_partida", nombre="prueba-mcp")
-        vuelta = await llama("step", controles=[0] * 70)
-        comprueba("cargar devuelve al punto guardado",
-                  sitio(vuelta) == sitio(referencia) and vuelta["numPantalla"] == referencia["numPantalla"], sitio(vuelta))
-        print("Todo correcto")
+    r = await llama("pulsar", tecla="izquierda", veces=1)
+    comprueba("pulsar izquierda", r["pasos"] == 1, r)
+    r = await llama("pulsar", tecla="arriba", veces=40)
+    comprueba("pulsar arriba sale de la primera pantalla",
+              r["pasos"] == 18 and r["motivo"] == "cambio_pantalla", r)
+    guardado = await llama("step", controles=[0] * 70)
+    comprueba("ahora es la pantalla 22", guardado["numPantalla"] == 22)
+
+    sitio = lambda e: [(p["nombre"], p["posX"], p["posY"]) for p in e["Personajes"] if p["id"] == 0]
+    await llama("guardar_partida", nombre="prueba-mcp")
+    referencia = await llama("step", controles=[0] * 70)
+    for _ in range(3):
+        r = await llama("pulsar", tecla="arriba", veces=10)
+    lejos = await llama("step", controles=[0] * 70)
+    comprueba("Guillermo se ha movido", sitio(lejos) != sitio(referencia), f"{sitio(referencia)} -> {sitio(lejos)}")
+    await llama("cargar_partida", nombre="prueba-mcp")
+    vuelta = await llama("step", controles=[0] * 70)
+    comprueba("cargar devuelve al punto guardado",
+              sitio(vuelta) == sitio(referencia) and vuelta["numPantalla"] == referencia["numPantalla"], sitio(vuelta))
+    print("Todo correcto")
 
 
 if __name__ == "__main__":
@@ -77,4 +98,4 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     corte = sys.argv.index("--")
     previos = sys.argv[1:corte]
-    asyncio.run(main(sys.argv[corte + 1:], previos[1] if previos[:1] == ["--solo-cargar"] else None))
+    sys.exit(asyncio.run(main(sys.argv[corte + 1:], previos[1] if previos[:1] == ["--solo-cargar"] else None)))
