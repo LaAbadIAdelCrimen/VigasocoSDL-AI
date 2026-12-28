@@ -30,7 +30,14 @@ protected:
 
 	int contadorActualizacion;	// contador para actualizar la frase que se está poniendo en el marcador
 	int espaciosParaFin;		// número de espacios para que la frase haya salido completamente del marcador
+#ifdef __libabadIA__
+public:
+#endif
 	bool fraseTerminada;		// indica si se terminó una frase
+#ifdef __libabadIA__
+protected:
+#endif
+					//
 	bool reproduciendoFrase;	// indica que se está mostrando una frase en el marcador
 	const char *frase;				// apunta a la frase que se está poniendo en el marcador
 

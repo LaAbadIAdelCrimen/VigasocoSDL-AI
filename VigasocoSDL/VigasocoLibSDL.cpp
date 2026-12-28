@@ -18,6 +18,7 @@ extern "C" {
 	char *LibAbadIA_step(int *controles, char *resultado, size_t resultadoMaxLength) { 
 		std::string tmp=VigasocoLibSDL::getSingletonPtr()->step(controles);
 		strncpy(resultado,tmp.c_str(), resultadoMaxLength>=tmp.length()+1?tmp.length()+1:resultadoMaxLength-1);
+		fprintf(stderr,"***************************************************************\n\n\n\nSTEP STEP STEP STEP \n\n\n\n*******************");
 		return resultado;
 		
 }

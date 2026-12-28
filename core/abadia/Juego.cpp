@@ -3077,6 +3077,16 @@ std::string Juego::dump(void) {
                 }
 
                 dump["frases"]=Frases;
+		if (elGestorFrases->fraseTerminada) {
+			dump["estado_scroll"]="terminado";
+		} else {
+			if (elGestorFrases->mostrandoFrase) {
+			       	dump["estado_scroll"]="activo"; 
+			} else {
+				dump["estado_scroll"]="sin frase";
+			}
+		}
+
 
                 // Personajes
                 static const std::string tablaNombresPersonajes[] = {
