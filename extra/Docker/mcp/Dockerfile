@@ -20,7 +20,7 @@ RUN apt-get update \
 COPY extra/Docker/mcp/requirements.txt /opt/requirements.txt
 RUN python3 -m venv /opt/venv \
  && /opt/venv/bin/pip install --no-cache-dir -r /opt/requirements.txt
-COPY extra/mcp-server/mcp/abadIA-MCP.py /opt/abadia/
+COPY extra/mcp-server/mcp/abadIA-MCP.py extra/mcp-server/mcp/registro.py /opt/abadia/
 COPY --from=compilacion /src/VigasocoSDL/libAbadIA.so /opt/abadia/
 ENV LC_ALL=C.UTF-8 PATH=/opt/venv/bin:/usr/local/bin:/usr/bin:/bin ABADIA_PARTIDAS=/partidas
 USER abadIA

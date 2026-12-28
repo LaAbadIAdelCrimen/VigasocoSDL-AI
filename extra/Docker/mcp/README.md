@@ -138,6 +138,39 @@ Respuesta de ejemplo:
  "momento": "NONA", "obsequium": 31, "objetos": ["gafas"]}
 ```
 
+## Seguir la partida en vivo
+
+El servidor deja un registro para ver desde fuera lo que hace el agente:
+
+- **Página:** <http://localhost:4477/> muestra la pantalla del juego y las últimas
+  llamadas, y se refresca sola dos veces por segundo.
+- **Texto:** `registro-mcp.log`, una línea por llamada con hora, proceso, herramienta,
+  argumentos, resultado y duración. Al llegar a 1 MB pasa a `registro-mcp.log.1`.
+- **Capturas:** en `capturas/`, solo de momentos clave (cambio de pantalla, frase, cambio
+  de obsequium y fin de partida). Se conservan las 50 últimas.
+
+La imagen en vivo nunca se escribe en disco: está en `/dev/shm` (memoria) y se convierte
+a PNG solo cuando alguien mira la página. Una partida de 5 minutos (113 llamadas) escribió
+0,67 MB: 29 KB de texto y 25 capturas.
+
+Con esta imagen hay que publicar el puerto y montar una carpeta para el registro:
+
+```bash
+mkdir -p ~/abadia-registro && chmod 777 ~/abadia-registro
+podman run -i --rm -v abadia-partidas:/partidas \
+  -p 127.0.0.1:4477:4477 -v ~/abadia-registro:/registro -e ABADIA_REGISTRO=/registro abadia-mcp
+tail -F ~/abadia-registro/registro-mcp.log   # en otra terminal
+```
+
+| Variable | Qué hace | Por defecto |
+|---|---|---|
+| `ABADIA_REGISTRO` | Carpeta del registro y las capturas; vacía los desactiva | `/tmp/abadiaFB` si existe |
+| `ABADIA_VIVO` | `dirección:puerto` de la página; vacía la desactiva | Puerto 4477; fuera de un contenedor, solo en `127.0.0.1` |
+
+Si hay varios servidores en el mismo contenedor, comparten registro y página, y la página
+enseña la última partida que se ha movido. Si el registro falla, el juego sigue. La página
+no pide contraseña: publica el puerto solo en `127.0.0.1`, como en el ejemplo.
+
 ## Dónde se guardan las partidas
 
 En el volumen `abadia-partidas`, montado en `/partidas`. Sobreviven a reinicios y a
@@ -212,6 +245,7 @@ cliente MCP  <-stdio->  abadIA-MCP.py  <-ctypes->  libAbadIA.so (juego en C++)
   (`LibAbadIA_init`, `_step`, `_save`, `_load`, `_pantalla`, `_frase`).
 - `core/abadia/`: el juego.
 - `extra/mcp-server/mcp/abadIA-MCP.py`: las herramientas (submódulo AbadIA-MCP).
+- `extra/mcp-server/mcp/registro.py`: el registro en vivo (submódulo AbadIA-MCP).
 - `extra/Docker/mcp/`: este contenedor, sus versiones de Python y la prueba.
 
 ## Problemas conocidos
