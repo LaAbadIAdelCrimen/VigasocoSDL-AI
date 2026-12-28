@@ -13,6 +13,8 @@ están en `VigasocoSDL/abadiaROM.bin`, dentro del repositorio.
 - **Linux:** `git` y `podman` (o `docker`, con las mismas órdenes).
 - **Windows:** WSL 2 con una distribución Linux que tenga `git` y `podman`. Todas
   las órdenes de esta página se escriben dentro de esa distribución.
+- **Para la prueba y los tests:** además `python3-venv` (en Ubuntu,
+  `sudo apt-get install -y python3-venv`).
 
 ## Construir
 
@@ -151,6 +153,44 @@ python3 -m venv ~/venv-abadia
 cd extra/mcp-server/mcp
 ~/venv-abadia/bin/fastmcp run -t stdio abadIA-MCP.py
 ```
+
+## Pasar los tests del juego
+
+`extra/tests/features` tiene tests de `behave` que manejan la librería
+directamente. **Contienen la solución completa del juego:** no los abras, ni dejes
+que los lea el agente, si quieres jugar sin destripes.
+
+Con la librería compilada a mano (sección anterior), desde la raíz del repositorio:
+
+```bash
+~/venv-abadia/bin/pip install behave==1.2.6
+cp VigasocoSDL/libAbadIA.so extra/tests/features/
+cd extra/tests/features
+~/venv-abadia/bin/behave -f progress PartidaPerfecta.feature
+```
+
+Lanza cada fichero por separado. Resultado de referencia, idéntico con la librería
+de 2025 y con la de esta rama:
+
+| Fichero | Pasan | Fallan |
+|---|---|---|
+| `PartidaPerfecta.feature` | 30 | 2 |
+| `ResolverAbadIA.feature` | 37 | 2 |
+| `abadIA.feature` | 6 | 11 |
+| `lib.feature` | 1 | 31 |
+| `MultiCommand.feature` | 1 | 20 |
+| `HTTPErrors.feature` | 0 | 3 |
+| `abadIA.Escenario1.feature` | 0 | 1 |
+| `rejilla.feature` | 0 | 1 |
+| `sonidos.feature` | 0 | 1 |
+
+`PartidaPerfecta.feature` es la comprobación más útil: su último escenario termina la
+investigación al 100 %. Cada escenario parte de una partida guardada, así que no es
+una partida seguida de principio a fin.
+
+En los fallos revisados la causa es que la lista de sonidos no coincide con la
+esperada, o que el paso es de la interfaz HTTP y la librería no lo tiene
+(`HTTPErrors` y casi todo `MultiCommand`).
 
 ## Cómo está hecho
 
