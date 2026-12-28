@@ -1830,9 +1830,7 @@ std::string Juego::step(int *source) {
 
 	controles->libabadIAInput(source);
 	int tmp=step();
-std::ofstream kk("/tmp/abadiaFB/screen.data",std::ofstream::binary);
-kk.write(reinterpret_cast<char*>(cpc6128->screenBuffer), sizeof(cpc6128->screenBuffer));
-kk.close();
+	// la pantalla se pide ahora con LibAbadIA_pantalla, sin fichero compartido
 	/* ¿esto tiene sentido ahora que siempre se devuelve dump tras cada step */
 	if (tmp==2) {
 		// ñapa DUMP

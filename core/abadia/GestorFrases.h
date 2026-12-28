@@ -56,6 +56,13 @@ public:
 	void muestraFrase(int numFrase);
 	void muestraFraseYa(int numFrase);
 	void actualizaEstado();
+#ifdef __libabadIA__
+	// texto de la frase numero n en el idioma indicado (la 0 es la del pergamino)
+	std::string textoFrase(int idioma, int n) const {
+		if (n < 0 || n > 0x38) return "";
+		return n == 0 ? frasePergamino : std::string(frases[idioma][n]);
+	}
+#endif
 
 	// inicialización y limpieza
 	GestorFrases();

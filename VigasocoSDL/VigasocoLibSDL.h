@@ -192,6 +192,10 @@ void reset(void);
 	std::string step(int *controles);
 	std::string save(void);
 	bool load(std::string input);
+	// copia los 640x200 pixeles indexados y los 256 colores RGB de la paleta activa
+	void pantalla(UINT8 *pixeles, UINT8 *paletaRGB);
+	std::string textoFrase(int n);
+	void redibuja(void);	// pinta el estado actual sin avanzar la simulacion
 };
 
 #endif	// _VIGASOCO_LIBSDL_H_

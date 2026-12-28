@@ -7,3 +7,6 @@ VigasocoSDL/video/
 .idea
 *.gcda
 __pycache__/
+
+*.so
+VigasocoSDL/libtest
