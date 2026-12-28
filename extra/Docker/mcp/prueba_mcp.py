@@ -3,7 +3,8 @@
 
 Uso:  python prueba_mcp.py [--solo-cargar NOMBRE] -- <orden que lanza el servidor>
 Ej.:  python prueba_mcp.py -- podman run -i --rm -v abadia-partidas:/partidas abadia-mcp
-Necesita: pip install -r requirements.txt (los de esta carpeta). Deja la primera pantalla en pantalla.png.
+Necesita: pip install -r requirements.txt (los de esta carpeta). Deja las dos primeras pantallas
+en inicio.png y pantalla22.png.
 """
 import asyncio
 import base64
@@ -66,7 +67,7 @@ async def pruebas(c, solo_cargar):
     estado = await llama("step", controles=[0] * 70)
     comprueba("step", estado["numPantalla"] == 23, f"pantalla {estado['numPantalla']}")
     png = await imagen()
-    with open("pantalla.png", "wb") as f:
+    with open("inicio.png", "wb") as f:
         f.write(png)
     comprueba("ver_pantalla", png.startswith(b"\x89PNG"), f"{len(png)} bytes")
     comprueba("ver_pantalla no avanza el juego", png == await imagen())
@@ -76,8 +77,11 @@ async def pruebas(c, solo_cargar):
     r = await llama("pulsar", tecla="arriba", veces=40)
     comprueba("pulsar arriba sale de la primera pantalla",
               r["pasos"] == 18 and r["motivo"] == "cambio_pantalla", r)
+    with open("pantalla22.png", "wb") as f:
+        f.write(await imagen())
     guardado = await llama("step", controles=[0] * 70)
     comprueba("ahora es la pantalla 22", guardado["numPantalla"] == 22)
+    print("Lo básico funciona", flush=True)
 
     sitio = lambda e: [(p["nombre"], p["posX"], p["posY"]) for p in e["Personajes"] if p["id"] == 0]
     await llama("guardar_partida", nombre="prueba-mcp")

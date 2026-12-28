@@ -42,8 +42,15 @@ python3 -m venv ~/venv-abadia
 ~/venv-abadia/bin/python extra/Docker/mcp/prueba_mcp.py -- podman run -i --rm -v abadia-partidas:/partidas abadia-mcp
 ```
 
-Debe acabar en `Todo correcto` y dejar la primera pantalla en `pantalla.png`. La
-prueba guarda una partida llamada `prueba-mcp`.
+Debe acabar en `Todo correcto`. La prueba guarda una partida llamada `prueba-mcp` y
+deja dos imágenes en la carpeta actual, que deben verse así:
+
+| `inicio.png`: partida recién empezada | `pantalla22.png`: tras `izquierda` 1 y `arriba` 18 |
+|---|---|
+| ![Guillermo y Adso en la terraza inicial](imagenes/inicio.png) | ![Guillermo y Adso en el patio siguiente](imagenes/pantalla22.png) |
+
+En la primera, el hueco del momento del día está vacío porque el juego lo escribe
+letra a letra al empezar.
 
 ## Conectar con Claude Desktop
 
