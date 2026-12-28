@@ -104,7 +104,7 @@ Un *paso* es una iteración del juego. Avanzar una casilla cuesta 2 pasos.
 | Herramienta | Qué hace | Ejemplo |
 |---|---|---|
 | `ver_pantalla` | Devuelve la pantalla como PNG de 1280x800, sin avanzar el juego | `{}` |
-| `pulsar` | Mantiene una tecla de 1 a 200 pasos y cuenta lo que se ve en el marcador | `{"tecla": "arriba", "veces": 18}` |
+| `pulsar` | Mantiene una tecla de 1 a 200 pasos y cuenta lo que se oye y lo que se ve en el marcador | `{"tecla": "arriba", "veces": 18, "porque": "Busco una salida"}` |
 | `guardar_partida` | Guarda la partida. Si el nombre ya existía, conserva la anterior en `<nombre>.save.anterior` | `{"nombre": "dia1"}` |
 | `cargar_partida` | Carga una partida; la que esté en curso se pierde | `{"nombre": "dia1"}` |
 | `step` | Un paso con los 70 controles en crudo. Devuelve el estado interno completo | `{"controles": [1, 0, ...]}` |
@@ -119,6 +119,12 @@ cuatro primeras.
 (mueve a Adso), `espacio` (dejar un objeto; con la partida terminada, empezar otra),
 `s` y `n` (responder si dormimos), `qr` (Q y R a la vez) y `nada` (esperar).
 
+**Motivo de la jugada:** `porque` es opcional y no afecta al juego. Queda en el registro y el
+visor lo escribe debajo de la pantalla.
+
+**Sonidos:** `sonidos` es la lista de lo que se ha oído durante la jugada, sin decir quién lo
+hace ni dónde, como lo sabría un jugador.
+
 **Motivos de parada de `pulsar`:**
 
 | `motivo` | Significado |
@@ -127,6 +133,7 @@ cuatro primeras.
 | `cambio_pantalla` | La cámara ha pasado a otra pantalla |
 | `frase` | Ha empezado una frase en el marcador; llega entera en `frase` |
 | `cambio_obsequium` | Ha cambiado el obsequium |
+| `sonido` | Ha empezado a sonar algo llamativo: campanas, golpes en una puerta, un tintineo o un sonido extraño |
 | `bloqueado` | Tres pasos seguidos sin moverse al avanzar |
 | `fin_partida` | Han expulsado o matado a Guillermo |
 | `partida_nueva` | Ha empezado otra partida |
@@ -134,7 +141,7 @@ cuatro primeras.
 Respuesta de ejemplo:
 
 ```json
-{"pasos": 18, "motivo": "cambio_pantalla", "frase": null, "dia": 1,
+{"pasos": 18, "motivo": "cambio_pantalla", "sonidos": ["pasos"], "frase": null, "dia": 1,
  "momento": "NONA", "obsequium": 31, "objetos": ["gafas"]}
 ```
 
