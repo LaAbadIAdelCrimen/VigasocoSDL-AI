@@ -171,6 +171,26 @@ Si hay varios servidores en el mismo contenedor, comparten registro y página, y
 enseña la última partida que se ha movido. Si el registro falla, el juego sigue. La página
 no pide contraseña: publica el puerto solo en `127.0.0.1`, como en el ejemplo.
 
+### Con ventana, sonido y a velocidad de juego
+
+`extra/mcp-server/mcp/visor.py` lee el registro, pulsa las mismas teclas en su propia copia
+de la librería y lo enseña a 8,3 pasos por segundo, como el juego original. Sigue la partida
+en vivo (con algo de retraso) o repite un registro guardado. En WSL usa las ventanas y el
+sonido de WSLg.
+
+```bash
+make -C VigasocoSDL -f Makefile.libtest libAbadIA.so
+python3 -m venv ~/visor && ~/visor/bin/pip install pygame==2.6.1
+V="$HOME/visor/bin/python extra/mcp-server/mcp/visor.py --lib VigasocoSDL/libAbadIA.so"
+$V --vivo ~/abadia-registro/registro-mcp.log          # en vivo
+$V registro.txt                                       # repetir uno guardado
+$V registro.txt --comprueba                           # sin ventana: ¿sale lo mismo?
+```
+
+Espacio pausa, `+` y `-` cambian la velocidad, `M` quita el sonido, Esc cierra. Si el registro
+carga una partida que no se guardó en él, hace falta su `.save`: indica la carpeta con
+`--partidas`. Si lo que sale no es lo que se jugó, el título lo dice: `NO COINCIDE`.
+
 ## Dónde se guardan las partidas
 
 En el volumen `abadia-partidas`, montado en `/partidas`. Sobreviven a reinicios y a
