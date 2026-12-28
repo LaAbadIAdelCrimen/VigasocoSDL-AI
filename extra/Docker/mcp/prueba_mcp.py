@@ -3,7 +3,7 @@
 
 Uso:  python prueba_mcp.py [--solo-cargar NOMBRE] -- <orden que lanza el servidor>
 Ej.:  python prueba_mcp.py -- podman run -i --rm -v abadia-partidas:/partidas abadia-mcp
-Necesita: pip install fastmcp==2.5.1. Deja la primera pantalla en pantalla.png.
+Necesita: pip install -r requirements.txt (los de esta carpeta). Deja la primera pantalla en pantalla.png.
 """
 import asyncio
 import base64

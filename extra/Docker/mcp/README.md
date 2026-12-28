@@ -38,7 +38,7 @@ tú. Cada ejecución es una partida nueva e independiente.
 
 ```bash
 python3 -m venv ~/venv-abadia
-~/venv-abadia/bin/pip install fastmcp==2.5.1
+~/venv-abadia/bin/pip install -r extra/Docker/mcp/requirements.txt
 ~/venv-abadia/bin/python extra/Docker/mcp/prueba_mcp.py -- podman run -i --rm -v abadia-partidas:/partidas abadia-mcp
 ```
 
@@ -206,6 +206,8 @@ cliente MCP  <-stdio->  abadIA-MCP.py  <-ctypes->  libAbadIA.so (juego en C++)
 
 ## Problemas conocidos
 
+- `pip install fastmcp==2.5.1` sin más falla al importarse, porque instala una versión
+  posterior de pydantic que no es compatible. Usa siempre `requirements.txt`.
 - La partida vive en la memoria del servidor. Si se reinicia sin guardar, se pierde.
 - Cargar restaura todo lo que el juego guarda, pero no la ruta que cada personaje
   tenía calculada: tras cargar, Adso y los monjes pueden no repetir exactamente los
