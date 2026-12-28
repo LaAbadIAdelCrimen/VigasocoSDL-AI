@@ -1,0 +1,196 @@
+# La Abadía del Crimen para agentes: servidor MCP
+
+Este contenedor permite que un agente (Claude u otro cliente MCP) juegue a
+**La Abadía del Crimen**. El juego es VigasocoSDL compilado como librería sin
+ventana (`libAbadIA.so`), y un servidor en Python (FastMCP) lo ofrece como
+herramientas: pulsar teclas, ver la pantalla, y guardar y cargar partidas.
+
+No hay que aportar ningún fichero del juego: los datos que necesita la librería
+están en `VigasocoSDL/abadiaROM.bin`, dentro del repositorio.
+
+## Requisitos
+
+- **Linux:** `git` y `podman` (o `docker`, con las mismas órdenes).
+- **Windows:** WSL 2 con una distribución Linux que tenga `git` y `podman`. Todas
+  las órdenes de esta página se escriben dentro de esa distribución.
+
+## Construir
+
+```bash
+git clone -b libabadiaCLAUDE --recurse-submodules https://github.com/LaAbadIAdelCrimen/VigasocoSDL-AI.git
+cd VigasocoSDL-AI
+podman build --format docker -f extra/Docker/mcp/Dockerfile -t abadia-mcp .
+```
+
+## Ejecutar
+
+```bash
+podman run -i --rm -v abadia-partidas:/partidas abadia-mcp
+```
+
+El servidor habla el protocolo MCP por la entrada y salida estándar, así que
+parece que no hace nada: espera a un cliente. Normalmente lo lanza el cliente, no
+tú. Cada ejecución es una partida nueva e independiente.
+
+## Comprobar que funciona
+
+```bash
+python3 -m venv ~/venv-abadia
+~/venv-abadia/bin/pip install fastmcp==2.5.1
+~/venv-abadia/bin/python extra/Docker/mcp/prueba_mcp.py -- podman run -i --rm -v abadia-partidas:/partidas abadia-mcp
+```
+
+Debe acabar en `Todo correcto` y dejar la primera pantalla en `pantalla.png`. La
+prueba guarda una partida llamada `prueba-mcp`.
+
+## Conectar con Claude Desktop
+
+En la configuración de Claude Desktop (`claude_desktop_config.json`), dentro de
+`mcpServers`. En Linux:
+
+```json
+"abadia": {
+  "command": "podman",
+  "args": ["run", "-i", "--rm", "-v", "abadia-partidas:/partidas", "abadia-mcp"]
+}
+```
+
+En Windows, con WSL (cambia `Ubuntu` por el nombre que muestre `wsl -l`):
+
+```json
+"abadia": {
+  "command": "wsl",
+  "args": ["-d", "Ubuntu", "--", "env", "-u", "XDG_RUNTIME_DIR",
+           "podman", "run", "-i", "--rm", "-v", "abadia-partidas:/partidas", "abadia-mcp"]
+}
+```
+
+Después reinicia Claude Desktop.
+
+## Conectar con otro cliente MCP
+
+Cualquier cliente que lance servidores por stdio sirve; dale la orden
+`podman run -i --rm -v abadia-partidas:/partidas abadia-mcp`. Con FastMCP:
+
+```python
+import asyncio
+from fastmcp import Client
+from fastmcp.client.transports import StdioTransport
+
+async def main():
+    orden = ["run", "-i", "--rm", "-v", "abadia-partidas:/partidas", "abadia-mcp"]
+    async with Client(StdioTransport("podman", orden)) as c:
+        print(await c.call_tool("pulsar", {"tecla": "arriba", "veces": 10}))
+
+asyncio.run(main())
+```
+
+## Herramientas
+
+Un *paso* es una iteración del juego. Avanzar una casilla cuesta 2 pasos.
+
+| Herramienta | Qué hace | Ejemplo |
+|---|---|---|
+| `ver_pantalla` | Devuelve la pantalla como PNG de 1280x800, sin avanzar el juego | `{}` |
+| `pulsar` | Mantiene una tecla de 1 a 200 pasos y cuenta lo que se ve en el marcador | `{"tecla": "arriba", "veces": 18}` |
+| `guardar_partida` | Guarda la partida. Si el nombre ya existía, conserva la anterior en `<nombre>.save.anterior` | `{"nombre": "dia1"}` |
+| `cargar_partida` | Carga una partida; la que esté en curso se pierde | `{"nombre": "dia1"}` |
+| `step` | Un paso con los 70 controles en crudo. Devuelve el estado interno completo | `{"controles": [1, 0, ...]}` |
+| `seguir_npc_completo` | Experimento de 2025: intenta seguir al abad | `{"max_ciclos": 100}` |
+| `ejecutar_comando_alto_nivel` | Experimento de 2025: atajo de la anterior | `{"comando": "seguir_abad"}` |
+
+`step` y las dos de 2025 devuelven datos que una persona no ve (posiciones exactas,
+rejilla de alturas, porcentaje). Para jugar en igualdad de condiciones, usa solo las
+cuatro primeras.
+
+**Teclas de `pulsar`:** `arriba` (avanzar), `izquierda` y `derecha` (girar), `abajo`
+(mueve a Adso), `espacio` (dejar un objeto; con la partida terminada, empezar otra),
+`s` y `n` (responder si dormimos), `qr` (Q y R a la vez) y `nada` (esperar).
+
+**Motivos de parada de `pulsar`:**
+
+| `motivo` | Significado |
+|---|---|
+| `completado` | Se han dado todos los pasos pedidos |
+| `cambio_pantalla` | La cámara ha pasado a otra pantalla |
+| `frase` | Ha empezado una frase en el marcador; llega entera en `frase` |
+| `cambio_obsequium` | Ha cambiado el obsequium |
+| `bloqueado` | Tres pasos seguidos sin moverse al avanzar |
+| `fin_partida` | Han expulsado o matado a Guillermo |
+| `partida_nueva` | Ha empezado otra partida |
+
+Respuesta de ejemplo:
+
+```json
+{"pasos": 18, "motivo": "cambio_pantalla", "frase": null, "dia": 1,
+ "momento": "NONA", "obsequium": 31, "objetos": ["gafas"]}
+```
+
+## Dónde se guardan las partidas
+
+En el volumen `abadia-partidas`, montado en `/partidas`. Sobreviven a reinicios y a
+borrar el contenedor, pero no a borrar el volumen. Para listarlas:
+
+```bash
+podman run --rm -v abadia-partidas:/partidas abadia-mcp ls /partidas
+```
+
+Fuera del contenedor, el servidor usa la carpeta de la variable `ABADIA_PARTIDAS` o,
+si no está definida, `~/partidas-abadia`.
+
+## Compilar la librería a mano
+
+En Ubuntu 24.04, desde la raíz del repositorio:
+
+```bash
+sudo apt-get install -y g++ make python3-venv
+make -C VigasocoSDL -f Makefile.libtest libAbadIA.so
+cp VigasocoSDL/libAbadIA.so extra/mcp-server/mcp/
+python3 -m venv ~/venv-abadia
+~/venv-abadia/bin/pip install -r extra/Docker/mcp/requirements.txt
+cd extra/mcp-server/mcp
+~/venv-abadia/bin/fastmcp run -t stdio abadIA-MCP.py
+```
+
+## Cómo está hecho
+
+```
+cliente MCP  <-stdio->  abadIA-MCP.py  <-ctypes->  libAbadIA.so (juego en C++)
+```
+
+- `VigasocoSDL/VigasocoLibSDL.cpp`: funciones que exporta la librería
+  (`LibAbadIA_init`, `_step`, `_save`, `_load`, `_pantalla`, `_frase`).
+- `core/abadia/`: el juego.
+- `extra/mcp-server/mcp/abadIA-MCP.py`: las herramientas (submódulo AbadIA-MCP).
+- `extra/Docker/mcp/`: este contenedor, sus versiones de Python y la prueba.
+
+## Problemas conocidos
+
+- La partida vive en la memoria del servidor. Si se reinicia sin guardar, se pierde.
+- Cargar restaura todo lo que el juego guarda, pero no la ruta que cada personaje
+  tenía calculada: tras cargar, Adso y los monjes pueden no repetir exactamente los
+  mismos pasos. La librería original ya se comportaba así.
+- Tras cargar, el momento del día se vuelve a escribir letra a letra, como al
+  empezar: el rótulo tarda unos 9 pasos en verse.
+- Al terminar la partida, la versión librería no dibuja la pantalla del porcentaje
+  ni el pergamino final; se sabe por `fin_partida`. Hay que dejar que la última frase
+  acabe antes de que `espacio` empiece otra partida; hasta entonces deja objetos.
+- En `step`, `estado_scroll` no es fiable hasta que aparece la primera frase.
+- En WSL, si podman falla al lanzarlo Claude Desktop pero funciona en tu terminal,
+  suele ser por `XDG_RUNTIME_DIR`; por eso el ejemplo de Windows la quita.
+
+## De dónde sale esta receta
+
+El contenedor original de 2025 se montó a mano y no tenía Dockerfile.
+
+**Sacado de sus historiales y de su sistema de paquetes:** la base Ubuntu 24.04; el
+usuario `abadIA` y el grupo `VigasocoSDL`; `git vim make g++ libboost-all-dev
+virtualenv` (g++ 13.2.0, make 4.3, Python 3.12.3); compilar con
+`Makefile.libtest`; arrancar con `fastmcp run -t stdio abadIA-MCP.py`; y las
+versiones de `requirements.txt`, que son las de su `pip freeze`.
+
+**Decidido o deducido para esta versión:** compilar en una etapa aparte; no instalar
+boost, git ni vim, porque la librería compila sin ellos; `venv` en lugar de
+`virtualenv`; no incluir `behave`, que solo usan los tests; el volumen `/partidas`; y
+no fijar versiones de apt, porque Ubuntu retira las antiguas. La imagen base sí va
+fijada por su digest.
