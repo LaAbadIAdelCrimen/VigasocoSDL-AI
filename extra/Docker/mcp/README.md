@@ -171,6 +171,7 @@ tail -F ~/abadia-registro/registro-mcp.log   # en otra terminal
 
 | Variable | Qué hace | Por defecto |
 |---|---|---|
+| `ABADIA_ORDENES` | Carpeta de las órdenes para repetir partidas; vacía lo desactiva | `ordenes/` dentro de `ABADIA_PARTIDAS` |
 | `ABADIA_REGISTRO` | Carpeta del registro y las capturas; vacía los desactiva | `/tmp/abadiaFB` si existe |
 | `ABADIA_VIVO` | `dirección:puerto` de la página; vacía la desactiva | Puerto 4477; fuera de un contenedor, solo en `127.0.0.1` |
 
@@ -197,6 +198,21 @@ $V registro.txt --comprueba                           # sin ventana: ¿sale lo m
 Espacio pausa, `+` y `-` cambian la velocidad, `M` quita el sonido, Esc cierra. Si el registro
 carga una partida que no se guardó en él, hace falta su `.save`: indica la carpeta con
 `--partidas`. Si lo que sale no es lo que se jugó, el título lo dice: `NO COINCIDE`.
+
+## Repetir una partida exacta
+
+Cada vez que arranca, el servidor abre una carpeta `ordenes/<fecha>-<proceso>/` dentro de la
+de partidas. Ahí anota todas las órdenes que recibe, sin límite de tamaño, y copia las
+partidas que se cargan. Si no puede escribir, `pulsar` lo avisa en el campo `aviso`.
+
+Lo único que el juego decide con la hora es un número al azar. El servidor fija esa semilla
+en cada orden y la anota, así que la repetición también da el mismo número (hace falta la
+`libAbadIA.so` de esta versión, tanto en el servidor como en el visor).
+
+```bash
+$V carpeta-de-ordenes/                # verla
+$V carpeta-de-ordenes/ --comprueba    # sin ventana: ¿sale lo mismo?
+```
 
 ## Dónde se guardan las partidas
 

@@ -38,6 +38,10 @@ extern "C" {
 		VigasocoLibSDL::getSingletonPtr()->redibuja();
 		return res;
 	}
+	// Fija lo unico que depende de la hora, para poder repetir una partida. 0 = usar la hora
+	void LibAbadIA_semilla(long long semilla) {
+		TimingHandler::semilla()=semilla;
+	}
 	// pixeles: 128000 bytes; paletaRGB: 768 bytes. No avanza la simulacion
 	void LibAbadIA_pantalla(unsigned char *pixeles, unsigned char *paletaRGB) {
 		VigasocoLibSDL::getSingletonPtr()->pantalla(pixeles, paletaRGB);
