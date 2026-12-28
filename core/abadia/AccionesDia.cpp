@@ -146,6 +146,11 @@ void AccionesPrima::ejecuta(AccionesDia *ad)
 		laLogica->berengario->estaVivo = false;
 		laLogica->berengario->posX = laLogica->berengario->posY = laLogica->berengario->altura = 0;
 
+		// vacía los movimientos que tuviera pendientes: si no, sigue andando desde 0,0,0
+		laLogica->berengario->numBitAcciones = 0;
+		laLogica->berengario->posAcciones = 0;
+		laLogica->berengario->bufAcciones[0] = 0x10;
+
 		// jorge coge el libro y lo esconde
 		laLogica->jorge->objetos = LIBRO;
 		ad->colocaObjeto(elJuego->objetos[0], 0x0f, 0x2e, 0x00);
