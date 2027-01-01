@@ -155,6 +155,10 @@ void AccionesPrima::ejecuta(AccionesDia *ad)
 		laLogica->jorge->objetos = LIBRO;
 		ad->colocaObjeto(elJuego->objetos[0], 0x0f, 0x2e, 0x00);
 
+		// el libro lo lleva jorge, así que no se dibuja (como en el original: 0x40fb en CPC, el primer byte es 0x80)
+		elJuego->objetos[0]->seHaCogido = true;
+		elJuego->objetos[0]->personaje = laLogica->jorge;
+
 		// escribe un comando para pensar un nuevo movimiento
 		laLogica->jorge->numBitAcciones = 0;
 		laLogica->jorge->posAcciones = 0;
