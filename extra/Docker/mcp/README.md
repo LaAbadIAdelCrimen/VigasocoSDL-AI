@@ -107,17 +107,18 @@ Un *paso* es una iteración del juego. Avanzar una casilla cuesta 2 pasos.
 | `pulsar` | Mantiene una tecla de 1 a 200 pasos y cuenta lo que se oye y lo que se ve en el marcador | `{"tecla": "arriba", "veces": 18, "porque": "Busco una salida"}` |
 | `guardar_partida` | Guarda la partida. Si el nombre ya existía, conserva la anterior en `<nombre>.save.anterior` | `{"nombre": "dia1"}` |
 | `cargar_partida` | Carga una partida; la que esté en curso se pierde | `{"nombre": "dia1"}` |
-| `step` | Un paso con los 70 controles en crudo. Devuelve el estado interno completo | `{"controles": [1, 0, ...]}` |
-| `seguir_npc_completo` | Experimento de 2025: intenta seguir al abad | `{"max_ciclos": 100}` |
-| `ejecutar_comando_alto_nivel` | Experimento de 2025: atajo de la anterior | `{"comando": "seguir_abad"}` |
+| `step` | Un paso con los 70 controles. Devuelve en JSON lo que hay en la pantalla y en el marcador: personajes, objetos, rejilla de alturas, frases y sonidos | `{"controles": [1, 0, ...]}` |
 
-`step` y las dos de 2025 devuelven datos que una persona no ve (posiciones exactas,
-rejilla de alturas, porcentaje). Para jugar en igualdad de condiciones, usa solo las
-cuatro primeras.
+`step` ahorra analizar cada imagen y da lo mismo que se ve. En las salas a oscuras solo trae lo que está
+iluminado, y el resto de la rejilla vale -1. La excepción es Guillermo, que sale aunque no se vea: sin su
+posición no se sabe a qué sitio corresponde la rejilla.
 
-**Teclas de `pulsar`:** `arriba` (avanzar), `izquierda` y `derecha` (girar), `abajo`
-(mueve a Adso), `espacio` (dejar un objeto; con la partida terminada, empezar otra),
-`s` y `n` (responder si dormimos), `qr` (Q y R a la vez) y `nada` (esperar).
+**El porcentaje resuelto** solo se sabe al terminar la partida, como en el juego. Está siempre en `porcentaje`,
+tanto en `step` como en `pulsar`, y vale 0 hasta entonces. Una partida terminada no se puede guardar ni cargar.
+
+**Teclas de `pulsar`:** las del Amstrad CPC, una o varias unidas con `+`, y `nada` para esperar. El servidor le
+da a la IA las instrucciones originales del juego, con las teclas que explican: `arriba` o `a` (avanzar),
+`izquierda` o `l` y `derecha` o `k` (girar), `abajo` o `z` (mueve a Adso) y `espacio` (deja un objeto).
 
 **Motivo de la jugada:** `porque` es opcional y no afecta al juego. Queda en el registro y el
 visor lo escribe debajo de la pantalla.
@@ -142,7 +143,7 @@ Respuesta de ejemplo:
 
 ```json
 {"pasos": 18, "motivo": "cambio_pantalla", "sonidos": ["pasos"], "frase": null, "dia": 1,
- "momento": "NONA", "obsequium": 31, "objetos": ["gafas"]}
+ "momento": "NONA", "obsequium": 31, "objetos": ["gafas"], "porcentaje": 0}
 ```
 
 ## Seguir la partida en vivo
@@ -278,6 +279,19 @@ En los fallos revisados la causa es que la lista de sonidos no coincide con la
 esperada, o que el paso es de la interfaz HTTP y la librería no lo tiene
 (`HTTPErrors` y casi todo `MultiCommand`).
 
+## Pasar las pruebas del servidor
+
+`extra/tests/servidor` comprueba con `behave` que el servidor no da más de lo que ve un jugador: campos del JSON,
+porcentaje, muerte, teclado, instrucciones y salas a oscuras. **También destripan el juego.**
+
+```bash
+podman build --format docker -f extra/Docker/mcp/Dockerfile --target pruebas -t abadia-pruebas .
+podman run --rm -v "$PWD/extra/tests/servidor:/pruebas:ro" -w /pruebas -e PYTHONDONTWRITEBYTECODE=1 \
+  abadia-pruebas behave --no-color -f progress
+```
+
+Deben pasar las 41.
+
 ## Cómo está hecho
 
 ```
@@ -288,6 +302,7 @@ cliente MCP  <-stdio->  abadIA-MCP.py  <-ctypes->  libAbadIA.so (juego en C++)
   (`LibAbadIA_init`, `_step`, `_save`, `_load`, `_pantalla`, `_frase`).
 - `core/abadia/`: el juego.
 - `extra/mcp-server/mcp/abadIA-MCP.py`: las herramientas (submódulo AbadIA-MCP).
+- `extra/mcp-server/mcp/oscuridad.py`: lo que se ve en las salas a oscuras (submódulo AbadIA-MCP).
 - `extra/mcp-server/mcp/registro.py`: el registro en vivo (submódulo AbadIA-MCP).
 - `extra/Docker/mcp/`: este contenedor, sus versiones de Python y la prueba.
 
@@ -298,6 +313,8 @@ cliente MCP  <-stdio->  abadIA-MCP.py  <-ctypes->  libAbadIA.so (juego en C++)
   arrancar. `prueba_mcp.py` usa el cliente del paquete `mcp`, que no tiene ese límite.
 - `pip install fastmcp==2.5.1` sin más falla al importarse, porque instala una versión
   posterior de pydantic que no es compatible. Usa siempre `requirements.txt`.
+- El juego puede cerrarse solo al calcular la ruta de un personaje (`BuscadorRutas.cpp`). Hay que volver a conectar
+  el servidor y cargar la última partida.
 - La partida vive en la memoria del servidor. Si se reinicia sin guardar, se pierde.
 - Cargar restaura todo lo que el juego guarda, pero no la ruta que cada personaje
   tenía calculada: tras cargar, Adso y los monjes pueden no repetir exactamente los

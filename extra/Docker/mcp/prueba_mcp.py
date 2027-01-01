@@ -17,7 +17,7 @@ import sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-HERRAMIENTAS = {"seguir_npc_completo", "ejecutar_comando_alto_nivel", "step",
+HERRAMIENTAS = {"step",
                 "ver_pantalla", "pulsar", "guardar_partida", "cargar_partida"}
 
 
@@ -66,6 +66,8 @@ async def pruebas(c, solo_cargar):
     comprueba("lista de herramientas", nombres == HERRAMIENTAS, sorted(nombres))
     estado = await llama("step", controles=[0] * 70)
     comprueba("step", estado["numPantalla"] == 23, f"pantalla {estado['numPantalla']}")
+    comprueba("step no da lo que un jugador no ve",
+              "bonus" not in estado and "numeroRomano" not in estado and estado["porcentaje"] == 0)
     png = await imagen()
     with open("inicio.png", "wb") as f:
         f.write(png)
@@ -94,6 +96,14 @@ async def pruebas(c, solo_cargar):
     vuelta = await llama("step", controles=[0] * 70)
     comprueba("cargar devuelve al punto guardado",
               sitio(vuelta) == sitio(referencia) and vuelta["numPantalla"] == referencia["numPantalla"], sitio(vuelta))
+    ruta = os.path.join(os.environ.get("ABADIA_PARTIDAS", ""), "prueba-mcp.save")
+    if os.path.exists(ruta):  # solo si el servidor corre en esta misma máquina
+        with open(ruta, encoding="latin-1") as f:
+            datos = f.read()
+        with open(ruta.replace("prueba-mcp", "prueba-fin"), "w", encoding="latin-1") as f:
+            f.write(datos.replace("0// haFracasado", "1// haFracasado"))
+        r = await llama("cargar_partida", nombre="prueba-fin")
+        comprueba("no carga una partida ya terminada", "terminada" in r.get("error", ""), r)
     print("Todo correcto")
 
 
