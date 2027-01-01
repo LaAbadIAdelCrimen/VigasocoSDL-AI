@@ -210,6 +210,7 @@ def step_impl(context,numeroPasos):
 		context.abadIA.controles[P1_DOWN]=1
 		context.status=context.abadIA.step()
 		i+=1
+	print("AdsoavanzaDUMPtext**"+context.status);
 
 
 @when('espero "{numeroIteraciones}" iteraciones')
