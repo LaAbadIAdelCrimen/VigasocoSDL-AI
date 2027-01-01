@@ -230,7 +230,7 @@ void InfoJuego::muestraInfo()
                                 nlohmann::json objeto;
                                 objeto["id"]=i;
                                 objeto["posX"]=obj->posX;
-                                objeto["posY"]=obj->posX;
+                                objeto["posY"]=obj->posY;
                                 objeto["altura"]=obj->altura;
                                 objeto["orientacion"]=obj->orientacion;
                                 Objetos.push_back(objeto);
