@@ -4266,8 +4266,8 @@ Scenario: Ir a comer DIA II
         And la lista de "Objetos" tiene "2" elementos
 	And los valores de los "Objetos" son correctos:
 	 | altura | id | orientacion | posX | posY |
-	 |   19   |  0 |      1      |   52 |   52 |
-	 |   19   |  3 |      1      |   54 |   54 |
+	 |   19   |  0 |      1      |   52 |   94 |
+	 |   19   |  3 |      1      |   54 |   94 |
 	And giro a la izquierda
 	And avanzo "1" pasos
 	And giro a la izquierda

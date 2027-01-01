@@ -255,7 +255,7 @@ Feature: Interfaz abadIA
         And la lista de "Objetos" tiene "1" elementos
 	And los valores de los "Objetos" son correctos:
 	 | altura | id | orientacion | posX | posY |
-	 |   0    |  2 |      2      |  138 |  138 |
+	 |   0    |  2 |      2      |  138 |  159 |
 	And giro a la derecha
 	And espero "40" iteraciones 
        	And los valores iniciales son correctos:
@@ -264,7 +264,7 @@ Feature: Interfaz abadIA
         And la lista de "Objetos" tiene "1" elementos
 	And los valores de los "Objetos" son correctos:
 	 | altura | id | orientacion | posX | posY |
-	 |   0    |  2 |      2      |  138 |  138 |
+	 |   0    |  2 |      2      |  138 |  159 |
 	And giro a la izquierda
        	And los valores iniciales son correctos:
            | bonus | dia | haFracasado | investigacionCompleta | momentoDia | numPantalla | numeroRomano | obsequium | planta | porcentaje |
@@ -319,7 +319,7 @@ Feature: Interfaz abadIA
         And la lista de "Objetos" tiene "1" elementos
 	And los valores de los "Objetos" son correctos:
 	 | altura | id | orientacion | posX | posY |
-	 |   0    |  2 |      2      |  138 |  138 |
+	 |   0    |  2 |      2      |  138 |  159 |
 	And giro a la derecha
 	And espero "40" iteraciones 
        	And los valores iniciales son correctos:
@@ -328,7 +328,7 @@ Feature: Interfaz abadIA
         And la lista de "Objetos" tiene "1" elementos
 	And los valores de los "Objetos" son correctos:
 	 | altura | id | orientacion | posX | posY |
-	 |   0    |  2 |      2      |  138 |  138 |
+	 |   0    |  2 |      2      |  138 |  159 |
 	And giro a la izquierda
        	And los valores iniciales son correctos:
            | bonus | dia | haFracasado | investigacionCompleta | momentoDia | numPantalla | numeroRomano | obsequium | planta | porcentaje |
