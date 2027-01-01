@@ -90,7 +90,20 @@ void Puerta::compruebaAbrirCerrar(Personaje **personajes, int numPersonajes)
 
 	int mascara = (laLogica->mascaraPuertas | 0x10) & identificador;
 
-	// TODO: si guillermo o adso están cerca de la puerta y no tienen permisos para abrirla, se cierra
+	// si ni guillermo ni adso pueden abrir la puerta y uno de los dos está cerca, se cierra aunque llegue alguien que sí
+	// puede (como en el original: 0x0ead en CPC)
+	if (((personajes[0]->permisosPuertas | personajes[1]->permisosPuertas) & mascara) == 0){
+		for (int i = 0; i < 2; i++){
+			int difX = personajes[i]->posX - (posX - 2);
+			int difY = personajes[i]->posY - (posY - 2);
+
+			if ((difX >= 0) && (difX < 6) && (difY >= 0) && (difY < 6)){
+				accionesAbrirCerrar(false);
+
+				return;
+			}
+		}
+	}
 
 	for (int i = 0; i < numPersonajes; i++){
 		// si tiene permisos para entrar en esa puerta

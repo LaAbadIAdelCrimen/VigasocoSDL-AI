@@ -24,7 +24,8 @@ def before_all(context):
 def before_scenario(context, scenario):
 	for f in os.listdir(context.partidas):
 		os.remove(os.path.join(context.partidas, f))
-	for nombre in ("antes-de-morir.save", "a-oscuras.save", "a-oscuras-pasillo.save", "a-oscuras-antes-de-misa.save"):
+	for nombre in ("antes-de-morir.save", "a-oscuras.save", "a-oscuras-pasillo.save", "a-oscuras-antes-de-misa.save",
+	               "abad-tras-su-puerta.save"):
 		shutil.copy(os.path.join(AQUI, nombre), context.partidas)
 
 

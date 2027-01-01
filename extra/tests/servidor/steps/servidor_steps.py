@@ -280,3 +280,57 @@ def sin_pistas(context, letras):
 	textos["instrucciones"] = context.mcp.instructions
 	sueltas = re.compile(r"(?<![\w.])[%s](?![\w.])" % (letras + letras.lower()))
 	igual({n: sueltas.findall(t) for n, t in textos.items() if sueltas.search(t)}, {})
+
+
+def en_la_partida(context, quien):
+	"""Lee de la partida lo que el servidor no cuenta, porque un jugador no siempre lo ve."""
+	trozo = context.servidor.libAbadIA.save().decode("latin-1").split(f"// {quien}\n")[1].split("\n// ")[0]
+	return {campo: int(valor) for valor, campo in re.findall(r"(?m)^(-?\d+)// (\w+)", trozo)}
+
+
+@given('el Abad llega a su puerta y Guillermo esta al otro lado {llave} la llave')
+def ante_la_puerta(context, llave):
+	if llave == "con":
+		ruta = os.path.join(context.partidas, "abad-tras-su-puerta.save")
+		with open(ruta, encoding="latin-1") as f:
+			antes, guillermo = f.read().split("// GUILLERMO\n")
+		guillermo = guillermo.replace("8// permisosPuertas", "9// permisosPuertas", 1)
+		with open(ruta, "w", encoding="latin-1") as f:
+			f.write(antes + "// GUILLERMO\n" + guillermo)
+	carga(context, "abad-tras-su-puerta")
+	igual(context.r, {"cargada": "abad-tras-su-puerta"})
+	igual(en_la_partida(context, "GUILLERMO")["permisosPuertas"], 9 if llave == "con" else 8)
+
+
+@when('Guillermo se aparta de la puerta hasta que se abre')
+def se_aparta(context):
+	for _ in range(20):
+		da_paso(context, "avanzar")
+		if en_la_partida(context, "PUERTA 0")["estaAbierta"]:
+			return
+	raise AssertionError("no se ha abierto")
+
+
+@then('la puerta del Abad esta {como}')
+def puerta_del_abad(context, como):
+	igual(en_la_partida(context, "PUERTA 0")["estaAbierta"], int(como == "abierta"))
+
+
+@then('el Abad sigue dentro')
+def dentro(context):
+	igual(en_la_partida(context, "ABAD")["posX"], en_la_partida(context, "PUERTA 0")["posX"] - 1)
+
+
+@then('Guillermo esta a mas de {casillas:d} casillas de la puerta')
+def apartado(context, casillas):
+	g, p = en_la_partida(context, "GUILLERMO"), en_la_partida(context, "PUERTA 0")
+	igual(max(g["posX"] - p["posX"], g["posY"] - p["posY"]), casillas + 1)
+
+
+@then('el Abad termina saliendo')
+def sale(context):
+	for _ in range(40):
+		da_paso(context, "nada")
+		if en_la_partida(context, "ABAD")["posX"] > en_la_partida(context, "PUERTA 0")["posX"] + 1:
+			return
+	raise AssertionError("no ha salido")
