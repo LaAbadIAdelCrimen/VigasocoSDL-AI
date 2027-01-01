@@ -2486,6 +2486,7 @@ void Juego::compruebaCambioCPC_VGA()
 	}
 }
 
+#ifdef __libabadIA__
 bool Juego::cargar(std::string input) {
 	// borramos las frases que pudieran quedar de la partida anterior
 	while (!elJuego->frases.empty()) {
@@ -2509,6 +2510,7 @@ bool Juego::cargar(std::string input) {
 	return !in.fail();
 
 }
+#endif
 
 bool Juego::cargar(int slot)
 {
@@ -2547,6 +2549,7 @@ bool Juego::cargar(int slot)
 	}
 }
 
+#ifdef __libabadIA__
 std::string Juego::save(void) {
 	std::ostringstream out;
 	out << logica;
@@ -2556,6 +2559,7 @@ std::string Juego::save(void) {
 		return "ERROR";
 	} else return out.str();
 }
+#endif
 
 void Juego::save(int slot)
 {
