@@ -130,10 +130,13 @@ public:
 class TimingHandler {
 // methods
 public:
+	// si no es 0, sustituye a la hora: con la misma semilla, la partida se repite igual
+	static INT64 &semilla() { static INT64 valor=0; return valor; }
 	// timer functions
         //INT64 getTime(){ return SDL_GetTicks(); }
 	// en abadIA solo se usa para el numero aleatorio del laberinto
         INT64 getTime(){ 
+		if (semilla()) return semilla();
 		struct timeval tmp;
 		gettimeofday(&tmp, NULL);
 		return tmp.tv_sec*1000+tmp.tv_usec/1000;
@@ -192,6 +195,10 @@ void reset(void);
 	std::string step(int *controles);
 	std::string save(void);
 	bool load(std::string input);
+	// copia los 640x200 pixeles indexados y los 256 colores RGB de la paleta activa
+	void pantalla(UINT8 *pixeles, UINT8 *paletaRGB);
+	std::string textoFrase(int n);
+	void redibuja(void);	// pinta el estado actual sin avanzar la simulacion
 };
 
 #endif	// _VIGASOCO_LIBSDL_H_

@@ -4,6 +4,9 @@
 /////////////////////////////////////////////////////////////////////////////
 
 #include "VigasocoLibSDL.h"
+#include "../core/abadia/GestorFrases.h"
+#include "../core/abadia/MotorGrafico.h"
+#include "../core/abadia/Sprite.h"
 #include <fstream>
 
 extern unsigned char _binary_abadiaROM_bin_start[];
@@ -14,10 +17,12 @@ extern "C" {
 		// TODO: que solo se ejecute una vez
 		VigasocoLibSDL *vigasocoTest=new VigasocoLibSDL();
 		VigasocoLibSDL::getSingletonPtr()->init(); 
+		VigasocoLibSDL::getSingletonPtr()->redibuja();
 	}
 	char *LibAbadIA_step(int *controles, char *resultado, size_t resultadoMaxLength) { 
 		std::string tmp=VigasocoLibSDL::getSingletonPtr()->step(controles);
 		strncpy(resultado,tmp.c_str(), resultadoMaxLength>=tmp.length()+1?tmp.length()+1:resultadoMaxLength-1);
+		fprintf(stderr,"***************************************************************\n\n\n\nSTEP STEP STEP STEP \n\n\n\n*******************");
 		return resultado;
 		
 }
@@ -30,7 +35,20 @@ extern "C" {
 
 		VigasocoLibSDL::getSingletonPtr()->reset();
 		bool res=VigasocoLibSDL::getSingletonPtr()->load(input);
+		VigasocoLibSDL::getSingletonPtr()->redibuja();
 		return res;
+	}
+	// Fija lo unico que depende de la hora, para poder repetir una partida. 0 = usar la hora
+	void LibAbadIA_semilla(long long semilla) {
+		TimingHandler::semilla()=semilla;
+	}
+	// pixeles: 128000 bytes; paletaRGB: 768 bytes. No avanza la simulacion
+	void LibAbadIA_pantalla(unsigned char *pixeles, unsigned char *paletaRGB) {
+		VigasocoLibSDL::getSingletonPtr()->pantalla(pixeles, paletaRGB);
+	}
+	void LibAbadIA_frase(int n, char *texto, size_t textoMaxLength) {
+		std::string tmp=VigasocoLibSDL::getSingletonPtr()->textoFrase(n);
+		snprintf(texto, textoMaxLength, "%s", tmp.c_str());
 	}
 }
 
@@ -111,4 +129,23 @@ std::string VigasocoLibSDL::save(void) {
 
 bool VigasocoLibSDL::load(std::string input) {
 	return	_abadiaGame->cargar(input);
+}
+
+void VigasocoLibSDL::pantalla(UINT8 *pixeles, UINT8 *paletaRGB) {
+	memcpy(pixeles, cpc6128->screenBuffer, sizeof(cpc6128->screenBuffer));
+	for (int i = 0; i < 256; i++)
+		_palette->getColor(i, paletaRGB[3*i], paletaRGB[3*i + 1], paletaRGB[3*i + 2]);
+}
+
+void VigasocoLibSDL::redibuja(void) {
+	_abadiaGame->motor->dibujaPantalla();
+	// los sprites recien creados tienen la posicion anterior a cero, y el area a
+	// redibujar no cabria en el buffer de mezclas
+	for (int i = 0; i < Abadia::Juego::numSprites; i++)
+		_abadiaGame->sprites[i]->preparaParaCambio();
+	_abadiaGame->motor->dibujaSprites();
+}
+
+std::string VigasocoLibSDL::textoFrase(int n) {
+	return Abadia::GestorFrases::getSingletonPtr()->textoFrase(_abadiaGame->idioma, n);
 }

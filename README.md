@@ -1,3 +1,5 @@
+**Jugar con un agente (servidor MCP):** ver [extra/Docker/mcp/README.md](extra/Docker/mcp/README.md).
+
 Pruebas abadia compilada como lib
 
 git checkout libabadia

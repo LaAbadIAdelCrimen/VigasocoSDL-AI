@@ -30,7 +30,14 @@ protected:
 
 	int contadorActualizacion;	// contador para actualizar la frase que se está poniendo en el marcador
 	int espaciosParaFin;		// número de espacios para que la frase haya salido completamente del marcador
+#ifdef __libabadIA__
+public:
+#endif
 	bool fraseTerminada;		// indica si se terminó una frase
+#ifdef __libabadIA__
+protected:
+#endif
+					//
 	bool reproduciendoFrase;	// indica que se está mostrando una frase en el marcador
 	const char *frase;				// apunta a la frase que se está poniendo en el marcador
 
@@ -49,6 +56,13 @@ public:
 	void muestraFrase(int numFrase);
 	void muestraFraseYa(int numFrase);
 	void actualizaEstado();
+#ifdef __libabadIA__
+	// texto de la frase numero n en el idioma indicado (la 0 es la del pergamino)
+	std::string textoFrase(int idioma, int n) const {
+		if (n < 0 || n > 0x38) return "";
+		return n == 0 ? frasePergamino : std::string(frases[idioma][n]);
+	}
+#endif
 
 	// inicialización y limpieza
 	GestorFrases();
