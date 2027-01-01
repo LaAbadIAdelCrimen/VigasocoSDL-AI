@@ -210,3 +210,21 @@ Feature: El servidor MCP da a la IA lo mismo que ve un jugador
 	Then "numPantalla" es 36
 	And los personajes son "Abad"
 	And se ven todas las casillas
+
+  # comprobado en el juego original de CPC, en esta misma puerta y a las mismas distancias
+  Scenario: El Abad no puede abrir su puerta si Guillermo esta cerca sin la llave
+	Given el Abad llega a su puerta y Guillermo esta al otro lado sin la llave
+	When pasan 60 pasos sin que Guillermo se vaya
+	Then la puerta del Abad esta cerrada
+	And el Abad sigue dentro
+
+  Scenario: La puerta del Abad se abre en cuanto Guillermo se aparta
+	Given el Abad llega a su puerta y Guillermo esta al otro lado sin la llave
+	When Guillermo se aparta de la puerta hasta que se abre
+	Then Guillermo esta a mas de 3 casillas de la puerta
+	And el Abad termina saliendo
+
+  Scenario: Con la llave, Guillermo no estorba
+	Given el Abad llega a su puerta y Guillermo esta al otro lado con la llave
+	When pasan 5 pasos sin que Guillermo se vaya
+	Then la puerta del Abad esta abierta

@@ -290,7 +290,7 @@ podman run --rm -v "$PWD/extra/tests/servidor:/pruebas:ro" -w /pruebas -e PYTHON
   abadia-pruebas behave --no-color -f progress
 ```
 
-Deben pasar las 41.
+Deben pasar las 44.
 
 ## Cómo está hecho
 
