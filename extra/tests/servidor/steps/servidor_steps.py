@@ -334,3 +334,32 @@ def sale(context):
 		if en_la_partida(context, "ABAD")["posX"] > en_la_partida(context, "PUERTA 0")["posX"] + 1:
 			return
 	raise AssertionError("no ha salido")
+
+
+@given('Guillermo esta junto a las escaleras y amanece el dia 3')
+def amanece(context):
+	carga(context, "libro-en-las-escaleras")
+	igual(context.r, {"cargada": "libro-en-las-escaleras"})
+	da_paso(context, "nada")
+	igual((context.r["dia"], context.r["momentoDia"]), (3, 1))
+	assert context.r["numPantalla"] != 10, "ya esta en las escaleras"
+
+
+@when('entra en la pantalla de las escaleras')
+def entra(context):
+	for _ in range(20):
+		if da_paso(context, "avanzar")["numPantalla"] == 10:
+			da_paso(context, "nada")
+			return
+	raise AssertionError("no ha entrado")
+
+
+@then('el libro esta apartado en esas escaleras y lo lleva Jorge')
+def libro_apartado(context):
+	libro = en_la_partida(context, "OBJETO 0")
+	igual((libro["posX"], libro["posY"], libro["altura"], libro["seHaCogido"]), (15, 46, 0, 1))
+
+
+@then('no se ve ningun objeto')
+def sin_objetos(context):
+	igual(context.r["Objetos"], [])

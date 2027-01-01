@@ -228,3 +228,9 @@ Feature: El servidor MCP da a la IA lo mismo que ve un jugador
 	Given el Abad llega a su puerta y Guillermo esta al otro lado con la llave
 	When pasan 5 pasos sin que Guillermo se vaya
 	Then la puerta del Abad esta abierta
+
+  Scenario: El libro que esconde Jorge no se ve en las escaleras
+	Given Guillermo esta junto a las escaleras y amanece el dia 3
+	When entra en la pantalla de las escaleras
+	Then no se ve ningun objeto
+	And el libro esta apartado en esas escaleras y lo lleva Jorge
